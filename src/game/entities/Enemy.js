@@ -1,23 +1,88 @@
 export class Enemy {
-    constructor(scene, x, y, isBoss = false) {
+    constructor(scene, x, y, isBoss = false, fromPool = false) {
         this.scene = scene;
         this.isBoss = isBoss;
+        this.active = true;
         
         // Initialize enemy properties based on type
         this.initProperties();
         
-        // Create visual representation
-        this.createVisuals(x, y);
+        // Create visual representation if not using pooling
+        if (!fromPool) {
+            this.createVisuals(x, y);
+            
+            // Add to scene's enemy group
+            scene.enemies.add(this.graphics);
+            
+            // Connect enemy object to its graphics object
+            this.graphics.parentEnemy = this;
+            
+            // Create health bar for bosses
+            if (isBoss) {
+                this.createHealthBar();
+            }
+        }
+    }
+    
+    /**
+     * Reset an enemy for reuse from the pool
+     * @param {number} x - X position to reset to
+     * @param {number} y - Y position to reset to
+     * @param {object} options - Optional configuration
+     */
+    reset(x, y, options = {}) {
+        // Set active state
+        this.active = true;
         
-        // Add to scene's enemy group
-        scene.enemies.add(this.graphics);
+        // Apply options
+        if (options.isBoss !== undefined) {
+            this.isBoss = options.isBoss;
+        }
         
-        // Connect enemy object to its graphics object
-        this.graphics.parentEnemy = this;
+        // Reinitialize properties
+        this.initProperties();
         
-        // Create health bar for bosses
-        if (isBoss) {
+        // Create or reposition visuals
+        if (!this.graphics) {
+            this.createVisuals(x, y);
+            
+            // Add to scene's enemy group if not already there
+            if (this.scene.enemies && !this.scene.enemies.contains(this.graphics)) {
+                this.scene.enemies.add(this.graphics);
+            }
+            
+            // Connect enemy object to its graphics object
+            this.graphics.parentEnemy = this;
+        } else {
+            this.graphics.setPosition(x, y);
+            this.graphics.setSize(this.size, this.size);
+            this.graphics.setFillStyle(this.color);
+            this.graphics.setActive(true);
+            this.graphics.setVisible(true);
+        }
+        
+        // Create or update health bar for bosses
+        if (this.isBoss) {
+            // Always destroy old health bars if they exist to prevent duplicates
+            this.cleanupHealthBar();
+            
+            // Now create a fresh health bar
             this.createHealthBar();
+        }
+    }
+    
+    /**
+     * Clean up any existing health bar elements
+     * Used when resetting a boss from the pool or when a boss dies
+     */
+    cleanupHealthBar() {
+        if (this.healthBar) {
+            this.healthBar.destroy();
+            this.healthBar = null;
+        }
+        if (this.healthBarBg) {
+            this.healthBarBg.destroy(); 
+            this.healthBarBg = null;
         }
     }
     
@@ -107,6 +172,11 @@ export class Enemy {
      * Update enemy position and behavior each frame
      */
     update() {
+        // Skip if not active
+        if (!this.active || !this.graphics || !this.graphics.active) {
+            return;
+        }
+        
         const playerPos = this.scene.player.getPosition();
         
         // Move towards player
@@ -166,12 +236,17 @@ export class Enemy {
      * @param {number} damage - Amount of damage to apply
      */
     takeDamage(damage) {
+        // Skip if not active
+        if (!this.active || !this.graphics || !this.graphics.active) {
+            return;
+        }
+        
         this.health -= damage;
         
         // Flash the enemy to white to indicate hit
         this.graphics.setFillStyle(0xffffff);
         this.scene.time.delayedCall(100, () => {
-            if (this.graphics) {
+            if (this.active && this.graphics && this.graphics.active) {
                 this.graphics.setFillStyle(this.color);
             }
         });
@@ -189,28 +264,28 @@ export class Enemy {
      * Handle enemy death
      */
     die() {
-        // Increment the game's kill counter
-        this.scene.killCount++;
+        // Make inactive
+        this.active = false;
         
-        // Update the kill counter UI
-        this.scene.killText.setText(`Kills: ${this.scene.killCount}`);
+        // Call the central kill handling method in the Game scene
+        if (this.scene.onEnemyKilled) {
+            this.scene.onEnemyKilled(this.isBoss);
+        }
         
         // Check if boss defeated
         if (this.isBoss) {
-            // Destroy health bar
-            if (this.healthBar) this.healthBar.destroy();
-            if (this.healthBarBg) this.healthBarBg.destroy();
+            // Clean up health bar properly so it can be recreated when reused
+            this.cleanupHealthBar();
             
-            // Maybe add special effects or rewards for boss defeat
+            // Add special effects for boss defeat
             this.scene.createBossDeathEffect(this.graphics.x, this.graphics.y);
         }
         
-        // Check if we should spawn a boss based on kill count
-        if (this.scene.killCount % 1000 === 0 && !this.isBoss) {
-            this.scene.spawnBoss();
+        // When using object pooling, we don't destroy the graphics
+        // We just make it inactive - the pool manager will handle the rest
+        if (this.graphics) {
+            this.graphics.setActive(false);
+            this.graphics.setVisible(false);
         }
-        
-        // Remove from scene
-        this.graphics.destroy();
     }
 }
