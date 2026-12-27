@@ -1,4 +1,5 @@
 import { EventBus } from '../EventBus';
+import { WAVE_ENEMY_COUNTS } from '../constants';
 
 /**
  * WaveManager class
@@ -22,6 +23,8 @@ export class WaveManager {
         this.bossWaveInterval = options.bossWaveInterval || 5;
         // Add a maximum cap on enemies per wave to prevent excessive numbers
         this.maxEnemiesPerWave = options.maxEnemiesPerWave || 300;
+        // Exact enemy counts for the first waves; later waves use the growth formula
+        this.waveEnemyCounts = options.waveEnemyCounts || WAVE_ENEMY_COUNTS;
 
         // Wave state
         this.isPaused = false;
@@ -130,6 +133,9 @@ export class WaveManager {
         } else {
             this.hasBoss = false;
         }
+
+        // Tuned waves already allow for boss waves being smaller
+        enemyCount = this.waveEnemyCounts[this.currentWave - 1] ?? enemyCount;
 
         // Clamp enemy count to maximum allowed
         enemyCount = Math.min(enemyCount, this.maxEnemiesPerWave);
