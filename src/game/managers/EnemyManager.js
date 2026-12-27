@@ -252,12 +252,6 @@ export class EnemyManager {
             }
         }
         
-        // Mark this enemy as tracked by the WaveManager if it's created through normal spawning
-        // This prevents double counting by both GroupManager and WaveManager
-        if (!options.externalSpawn) {
-            enemy._registeredWithWaveManager = true;
-        }
-        
         return enemy;
     }
     
