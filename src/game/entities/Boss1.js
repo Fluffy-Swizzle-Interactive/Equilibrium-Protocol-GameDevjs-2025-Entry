@@ -473,21 +473,14 @@ export class Boss1 extends BaseEnemy {
      * @override
      */
     die() {
+        if (!this.active || this.dying) return;
+        this.dying = true;
+
         // Play death animation if available
         if (this.sprite && this.scene.anims.exists(`${this.type}_death`)) {
             this.sprite.play(`${this.type}_death`);
             
-            // Wait for death animation to complete before removing
-            this.sprite.on('animationcomplete', (anim) => {
-                if (anim.key === `${this.type}_death`) {
-                    this.completeCleanup();
-                }
-            });
-            
-            // Also set a timer as fallback if animation doesn't complete
-            this.scene.time.delayedCall(1500, () => {
-                this.completeCleanup();
-            });
+            this.cleanupAfterDeathAnimation(`${this.type}_death`, 1500);
         } else {
            
             // No animation, clean up immediately
@@ -502,7 +495,8 @@ export class Boss1 extends BaseEnemy {
             true, // isBoss is true
             position ? position.x : 0,
             position ? position.y : 0,
-            this.type
+            this.type,
+            this
         );
     }
 }
