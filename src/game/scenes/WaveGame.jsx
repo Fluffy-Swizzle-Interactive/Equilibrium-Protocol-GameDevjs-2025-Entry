@@ -22,7 +22,6 @@ import ShopManager from '../managers/ShopManager';
 import { HealthRegenerationSystem } from '../systems/HealthRegenerationSystem';
 import { AnimationManager } from '../managers/AnimationManager';
 import { DEPTHS, CHAOS } from '../constants';
-import { KillTimerManager } from '../managers/KillTimerManager';
 import { SaveManager } from '../managers/SaveManager';
 import { InputManager } from '../managers/InputManager';
 
@@ -102,7 +101,6 @@ export class WaveGame extends Scene {
         this.setupFactionBattleManager(); // Setup faction battle manager
         this.setupHealthRegenerationSystem(); // Setup health regeneration system
         this.setupInput();
-        this.killTimerManager = new KillTimerManager(this);
 
         EventBus.emit('current-scene-ready', this);
     }
