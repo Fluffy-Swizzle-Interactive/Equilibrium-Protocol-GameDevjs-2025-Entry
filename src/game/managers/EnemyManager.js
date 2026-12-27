@@ -759,6 +759,11 @@ export class EnemyManager {
             this.scene.groupManager.deregister(enemy, enemy.groupId);
         }
         
+        // A dying enemy is still playing its death animation. completeCleanup()
+        // makes it available to the pool; releasing it now would let it respawn
+        // while its previous death is unfinished.
+        if (enemy.dying && enemy.sprite) return;
+
         // Release back to appropriate pool based on type
         this.gameObjectManager.release(enemy.getType(), enemy);
     }
