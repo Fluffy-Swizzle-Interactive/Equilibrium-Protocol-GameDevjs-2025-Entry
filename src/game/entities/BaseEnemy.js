@@ -580,8 +580,8 @@ export class BaseEnemy {
      * @param {number} damage - Amount of damage to apply
      */
     takeDamage(damage) {
-        // Skip if already inactive
-        if (!this.active) return;
+        // Skip if already inactive or playing the death animation
+        if (!this.active || this.dying) return;
 
         // Apply damage
         this.health -= damage;
@@ -610,8 +610,8 @@ export class BaseEnemy {
         if (this.rageState) {
             this.exitRageState();
         }
-        // Skip if already inactive
-        if (!this.active) return;
+        // Skip if already inactive or dying
+        if (!this.active || this.dying) return;
 
         // Store the current position before marking as inactive
         const lastPosition = this.sprite ? {
@@ -639,36 +639,11 @@ export class BaseEnemy {
             if (this.scene.anims.exists(deathAnimKey) && this.sprite && this.sprite.anims) {
                 console.log(`${deathAnimKey} animation exists, trying to play it`);
 
-                // Remove any previous animation listeners
-                this.sprite.off('animationcomplete');
-
-                // Add new listener for animation completion
-                this.sprite.on('animationcomplete', (anim) => {
-                    if (anim.key === deathAnimKey) {
-                        console.log(`${deathAnimKey} animation completed!`);
-                        this.completeCleanup();
-                    }
-                });
-
-
                 // Force play the death animation
                 this.sprite.play(deathAnimKey);
                 this.currentAnimationKey = deathAnimKey;
 
-                // Set a much longer timeout to ensure animation completes
-                this.scene.time.delayedCall(3000, () => {
-                    console.log(`Timeout cleanup for ${this.type}`);
-
-                    try {
-                        // Force play the death animation with error handling
-                        this.sprite.play(deathAnimKey);
-                        this.currentAnimationKey = deathAnimKey;
-                    } catch (error) {
-                        console.warn(`Failed to play ${deathAnimKey} animation: ${error.message}`);
-                        // Fall back to immediate cleanup if animation fails
-                        this.completeCleanup();
-                    }
-                });
+                this.cleanupAfterDeathAnimation(deathAnimKey, 3000);
             } else {
                 console.log(`${deathAnimKey} animation does not exist!`);
                 this.completeCleanup();
@@ -683,25 +658,6 @@ export class BaseEnemy {
                 this.sprite.setAlpha(1);
             }
 
-            // Listen for animation completion
-            const onDeathAnimComplete = (animation, frame, sprite) => {
-                if (sprite === this.sprite && animation.key === `${this.type}_death`) {
-                    console.log(`Death animation complete for ${this.type}`);
-
-                    // Remove the listener
-                    if (this.sprite && this.sprite.off) {
-                        this.sprite.off('animationcomplete', onDeathAnimComplete);
-                    }
-
-                    this.completeCleanup();
-                }
-            };
-
-            // Add event listener
-            if (this.sprite && this.sprite.on) {
-                this.sprite.on('animationcomplete', onDeathAnimComplete);
-            }
-
             // Ensure the death animation has plenty of time to complete
             let deathAnimDuration = 3000; // Much longer default time
 
@@ -711,10 +667,7 @@ export class BaseEnemy {
                 deathAnimDuration = Math.ceil((1000 * frameCount) / framerate) + 500;
             }
 
-            this.scene.time.delayedCall(deathAnimDuration, () => {
-                console.log(`Timeout cleanup for ${this.type}`);
-                this.completeCleanup();
-            });
+            this.cleanupAfterDeathAnimation(`${this.type}_death`, deathAnimDuration);
         } else {
             // No death animation available, clean up immediately
             console.log(`No death animation for ${this.type}, cleaning up immediately`);
@@ -739,11 +692,46 @@ export class BaseEnemy {
     }
 
     /**
+     * Clean up once the death animation ends, or after a fallback delay if it
+     * never does. Whichever comes first cancels the other: enemies are pooled,
+     * so a leftover callback would act on this object's next life.
+     * @param {string} animKey - Key of the death animation being played
+     * @param {number} fallbackDelay - Longest time to wait, in ms
+     */
+    cleanupAfterDeathAnimation(animKey, fallbackDelay) {
+        this.cancelDeathCallbacks();
+
+        const sprite = this.sprite;
+        const onComplete = (anim) => {
+            if (anim.key === animKey) this.completeCleanup();
+        };
+        const timer = this.scene.time.delayedCall(fallbackDelay, () => this.completeCleanup());
+
+        sprite.on('animationcomplete', onComplete);
+        this._cancelDeathCallbacks = () => {
+            sprite.off('animationcomplete', onComplete);
+            timer.remove(false);
+        };
+    }
+
+    /**
+     * Cancel any callbacks still waiting for this enemy's death animation
+     */
+    cancelDeathCallbacks() {
+        if (this._cancelDeathCallbacks) {
+            this._cancelDeathCallbacks();
+            this._cancelDeathCallbacks = null;
+        }
+    }
+
+    /**
      * Complete cleanup after death animation
      */
     completeCleanup(coords) {
         // Skip if already destroyed
         if (!this.active && (!this.sprite && !this.graphics)) return;
+
+        this.cancelDeathCallbacks();
 
         // Store position for cash/pickup spawning before cleanup
         const position = {
@@ -856,6 +844,8 @@ export class BaseEnemy {
      * and counting issues
      */
     destroy() {
+        this.cancelDeathCallbacks();
+
         // Mark as inactive
         this.active = false;
 
