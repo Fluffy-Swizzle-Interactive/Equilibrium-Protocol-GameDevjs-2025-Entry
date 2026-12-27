@@ -331,7 +331,8 @@ export class Boss1 extends BaseEnemy {
             // Spawn 3-5 minions in a circle around the boss
             const count = Math.floor(3 + Math.random() * 3);
             
-            this.scene.enemyManager.spawnEnemyGroup('enemy1', x, y, count, 100);
+            const minions = this.scene.enemyManager.spawnEnemyGroup('enemy1', x, y, count, 100);
+            this.scene.waveManager?.registerExternalEnemySpawn(minions.length);
             
             // Visual effect for summoning - create initial circle with alpha
             const initialCircle = this.scene.add.circle(x, y, 100, 0xffff00, 0.3)

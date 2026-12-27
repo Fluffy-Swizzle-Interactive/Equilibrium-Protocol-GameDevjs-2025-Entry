@@ -136,3 +136,10 @@ export const GROUP_MODIFIERS = {
         color: 0x55ff55 // Green tint
     }
 };
+
+/**
+ * Enemies per wave for waves 1-13. Later waves use WaveManager's growth formula.
+ * These are the counts players actually faced while a bug counted some spawns
+ * twice, measured from full playthroughs, so fixing it kept the difficulty.
+ */
+export const WAVE_ENEMY_COUNTS = [25, 49, 71, 99, 111, 172, 250, 358, 516, 503, 1015, 1420, 1930];
