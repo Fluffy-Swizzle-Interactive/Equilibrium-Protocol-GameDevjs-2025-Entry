@@ -38,7 +38,6 @@ export class Preloader extends Scene
             progressFill.x = width / 2 - 195 + (390 * value / 2);
         });
 
-        this.load.image('logo', 'assets/images/logo.png');
         this.load.image('background', 'assets/images/bg.png');
         this.load.image('intro_card', 'assets/images/intro_card.png');
 
@@ -149,7 +148,6 @@ export class Preloader extends Scene
         this.load.tilemapTiledJSON('level1redux', 'assets/maps/Level1-REDUX.json', {
             customCollisionObjects: true  // Make sure this is true
         });
-        this.load.plugin('AnimatedTiles', 'https://cdn.rawgit.com/PhaserEditor2D/AnimatedTiles/master/dist/AnimatedTiles.js', true);
 
         // Keep the Dark Cave Net tilemap for backward compatibility
         this.load.image('darkcavenet', 'assets/maps/darkcavenet.png');
