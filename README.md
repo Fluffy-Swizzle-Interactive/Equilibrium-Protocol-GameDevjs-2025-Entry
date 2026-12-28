@@ -13,7 +13,7 @@ Equilibrium Protocol is a top-down shooter game built with Phaser 3 and React. P
 
 ## Art
 
-The enemies, boss, tileset and props in this repository are **placeholders**. The real game uses [Tech Dungeon: Roguelite](https://trevor-pupkin.itch.io/tech-dungeon-roguelite) by **Pupkin Assets**, whose licence doesn't allow redistributing the files, so they aren't included here. Please get the pack from its creator.
+The enemies, boss, tileset, props and pickup icons in this repository are **placeholders**. The real game uses [Tech Dungeon: Roguelite](https://trevor-pupkin.itch.io/tech-dungeon-roguelite) by **Pupkin Assets**, whose licence doesn't allow redistributing the files, so they aren't included here. Please get the pack from its creator.
 
 To see the game with its real art, [play it on itch.io](https://fluffymcchicken.itch.io/gjg2).
 
